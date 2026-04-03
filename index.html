@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Master - Beat the System</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --accent: #38bdf8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .header { text-align: center; margin-bottom: 20px; }
+        
+        .color-display {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            height: 150px;
+        }
+
+        .color-box {
+            flex: 1;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            transition: background 0.3s ease;
+        }
+
+        .controls { display: flex; flex-direction: column; gap: 15px; }
+
+        .control-group { display: flex; align-items: center; gap: 10px; }
+        .control-group label { width: 80px; font-size: 14px; }
+        .control-group input { flex: 1; accent-color: var(--accent); }
+
+        button {
+            background-color: var(--accent);
+            color: #000;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .history {
+            margin-top: 20px;
+            border-top: 1px solid #334155;
+            padding-top: 10px;
+        }
+
+        .attempt-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #334155;
+            font-size: 14px;
+        }
+
+        #result-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2 id="turn-count">Lượt: 1/5</h2>
+    </div>
+
+    <div class="color-display">
+        <div id="target-color" class="color-box" style="background-color: #ff0000;">TARGET</div>
+        <div id="user-color" class="color-box" style="background-color: #000;">YOUR MIX</div>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Red</label>
+            <input type="range" id="r" min="0" max="255" value="0">
+        </div>
+        <div class="control-group">
+            <label>Green</label>
+            <input type="range" id="g" min="0" max="255" value="0">
+        </div>
+        <div class="control-group">
+            <label>Blue</label>
+            <input type="range" id="b" min="0" max="255" value="0">
+        </div>
+        <div class="control-group">
+            <label>Saturation</label>
+            <input type="range" id="sat" min="0" max="200" value="100">
+        </div>
+        <div class="control-group">
+            <label>Brightness</label>
+            <input type="range" id="bri" min="0" max="200" value="100">
+        </div>
+        <button id="submit-btn">SUBMIT MIX</button>
+        <button id="restart-btn" style="background: #475569; color: white;">RESTART</button>
+    </div>
+
+    <div class="history" id="history-list">
+        </div>
+</div>
+
+<div id="result-overlay">
+    <h1 id="status-title">CHIẾN THẮNG!</h1>
+    <p id="status-desc"></p>
+    <button onclick="initGame()">CHƠI LẠI</button>
+</div>
+
+<script>
+    let target = {r: 0, g: 0, b: 0};
+    let currentTurn = 1;
+    let scores = [];
+
+    const rSlider = document.getElementById('r');
+    const gSlider = document.getElementById('g');
+    const bSlider = document.getElementById('b');
+    const satSlider = document.getElementById('sat');
+    const briSlider = document.getElementById('bri');
+    const userBox = document.getElementById('user-color');
+    const targetBox = document.getElementById('target-color');
+    const submitBtn = document.getElementById('submit-btn');
+    const historyList = document.getElementById('history-list');
+    const overlay = document.getElementById('result-overlay');
+
+    function initGame() {
+        target = {
+            r: Math.floor(Math.random() * 256),
+            g: Math.floor(Math.random() * 256),
+            b: Math.floor(Math.random() * 256)
+        };
+        targetBox.style.backgroundColor = `rgb(${target.r}, ${target.g}, ${target.b})`;
+        currentTurn = 1;
+        scores = [];
+        historyList.innerHTML = '';
+        overlay.style.display = 'none';
+        updateTurnDisplay();
+        updateUserColor();
+    }
+
+    function updateUserColor() {
+        // Lấy giá trị RGB gốc
+        let r = parseInt(rSlider.value);
+        let g = parseInt(gSlider.value);
+        let b = parseInt(bSlider.value);
+
+        // Áp dụng Saturation và Brightness đơn giản (Simulation)
+        const s = satSlider.value / 100;
+        const br = briSlider.value / 100;
+
+        r = Math.min(255, r * br * s);
+        g = Math.min(255, g * br * s);
+        b = Math.min(255, b * br * s);
+
+        userBox.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+        return {r, g, b};
+    }
+
+    function calculateScore(uR, uG, uB) {
+        const dist = Math.sqrt(
+            Math.pow(target.r - uR, 2) + 
+            Math.pow(target.g - uG, 2) + 
+            Math.pow(target.b - uB, 2)
+        );
+        const maxDist = Math.sqrt(Math.pow(255, 2) * 3);
+        let score = Math.max(0, 100 - (dist / maxDist * 100));
+        return parseFloat(score.toFixed(1));
+    }
+
+    function updateTurnDisplay() {
+        document.getElementById('turn-count').innerText = `Lượt: ${currentTurn}/5`;
+    }
+
+    submitBtn.onclick = () => {
+        const currentMix = updateUserColor();
+        const score = calculateScore(currentMix.r, currentMix.g, currentMix.b);
+        
+        scores.push(score);
+
+        const row = document.createElement('div');
+        row.className = 'attempt-row';
+        row.innerHTML = `<span>Lượt ${currentTurn}</span> <span>Điểm: ${score}</span>`;
+        historyList.prepend(row);
+
+        if (score === 100) {
+            showEndGame("BÁ ĐẠO!", "Mày đã đánh bại hệ thống, nhận biết màu sắc quá siêu, không ai sánh bằng!");
+            return;
+        }
+
+        if (currentTurn >= 5) {
+            const avg = (scores.reduce((a, b) => a + b, 0) / 5).toFixed(1);
+            let rank = avg > 90 ? "Thiên tài màu sắc!" : avg > 70 ? "Cũng khá đấy!" : "Về học lại màu đi!";
+            showEndGame(`Kết quả: ${avg}`, rank);
+        } else {
+            currentTurn++;
+            updateTurnDisplay();
+        }
+    };
+
+    function showEndGame(title, desc) {
+        document.getElementById('status-title').innerText = title;
+        document.getElementById('status-desc').innerText = desc;
+        overlay.style.display = 'flex';
+    }
+
+    [rSlider, gSlider, bSlider, satSlider, briSlider].forEach(s => {
+        s.oninput = updateUserColor;
+    });
+
+    document.getElementById('restart-btn').onclick = initGame;
+
+    initGame();
+</script>
+
+</body>
+</html>
